@@ -89,6 +89,8 @@ export function createSceneAssetRuntime(
 
   if (!shouldPreserveAuthoredRenderState) {
     configureRuntimeMeshRenderState(scene);
+  } else {
+    configureAuthoredRoomLightingAndShadows(scene);
   }
 
   applySceneAssetPlacement(scene, asset, roomAnchors);
@@ -129,6 +131,96 @@ function cloneSceneMaterials(scene: THREE.Object3D): readonly THREE.Material[] {
   });
 
   return [...clonedMaterials.values()];
+}
+
+const AUTHORED_NO_CAST_MESH_KEYS = new Set([
+  'expandedfloorparquet',
+  'expandedleftwall',
+  'expandedbackwall',
+  'gamingmashine144d89',
+  'gamingmashineeffe48',
+  'plane013c5040f',
+  'plane008d7a053',
+  'plane005a5ffa3',
+  'computer30f302',
+  'poster3',
+  'poster2',
+  'poster',
+  'papersovertable',
+  'retrowalllampbulb',
+  'retrowalllampneonlens',
+  'nurbspath',
+  'nurbspath002',
+  'nurbspath003',
+  'nurbspath004',
+  'nurbspath005'
+]);
+
+const AUTHORED_NO_CAST_MATERIAL_KEYS = new Set([
+  'material013',
+  'material002',
+  'screen002',
+  'screen001',
+  'material',
+  'screen',
+  'poster3',
+  'poster2',
+  'poster',
+  'realisticnotebookandpaper'
+]);
+
+function normalizeAuthoredKey(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function getShadowMapResolution(): number {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return 1024;
+  }
+  return window.matchMedia('(pointer: coarse)').matches ? 512 : 1024;
+}
+
+function configureAuthoredRoomLightingAndShadows(scene: THREE.Object3D): void {
+  const shadowSize = getShadowMapResolution();
+  let keyPointLight: THREE.PointLight | null = null;
+  let highestLightY = -Infinity;
+
+  scene.traverse((object) => {
+    if (object instanceof THREE.PointLight) {
+      if (object.name === 'Studio_Key_Warm') {
+        keyPointLight = object;
+      } else if (keyPointLight === null && object.position.y > highestLightY) {
+        highestLightY = object.position.y;
+        keyPointLight = object;
+      }
+      return;
+    }
+
+    if (!(object instanceof THREE.Mesh)) {
+      return;
+    }
+
+    const meshKey = normalizeAuthoredKey(object.name);
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    const hasLockedScreenMaterial = materials.some((mat) => {
+      const matName = mat && typeof mat === 'object' && 'name' in mat ? String(mat.name) : '';
+      return AUTHORED_NO_CAST_MATERIAL_KEYS.has(normalizeAuthoredKey(matName));
+    });
+
+    object.receiveShadow = true;
+    object.castShadow = !AUTHORED_NO_CAST_MESH_KEYS.has(meshKey) && !hasLockedScreenMaterial;
+  });
+
+  if (keyPointLight) {
+    const light = keyPointLight as THREE.PointLight;
+    light.castShadow = true;
+    light.shadow.mapSize.set(shadowSize, shadowSize);
+    light.shadow.bias = -0.0005;
+    light.shadow.normalBias = 0.025;
+    light.shadow.radius = 3;
+    light.shadow.camera.near = 0.15;
+    light.shadow.camera.far = 10;
+  }
 }
 
 function configureRuntimeMeshRenderState(scene: THREE.Object3D): void {

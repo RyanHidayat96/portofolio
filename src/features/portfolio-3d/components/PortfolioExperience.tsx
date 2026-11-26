@@ -479,6 +479,7 @@ function FoundationCanvas({
     <Canvas
       className="absolute inset-0 h-full w-full"
       dpr={dpr}
+      shadows={qualityTier === "low" ? false : "percentage"}
       frameloop={isDocumentVisible ? "demand" : "never"}
       camera={portfolio3dDefaultCamera}
       gl={portfolio3dRendererOptions}
@@ -520,7 +521,7 @@ function ModelViewerRenderCalibration(): null {
     pmremGenerator.dispose();
     disposeEnvironmentScene(environmentScene);
     canvasScene.environment = environment;
-    canvasScene.environmentIntensity = 0.55;
+    canvasScene.environmentIntensity = 0.42;
     invalidate();
 
     return () => {
@@ -538,8 +539,8 @@ function ModelViewerRenderCalibration(): null {
 
 function configurePortfolio3dRenderer(gl: THREE.WebGLRenderer): void {
   gl.outputColorSpace = THREE.SRGBColorSpace;
-  gl.toneMapping = THREE.NeutralToneMapping;
-  gl.toneMappingExposure = 1;
+  gl.toneMapping = THREE.ACESFilmicToneMapping;
+  gl.toneMappingExposure = 1.02;
 }
 
 function disposeEnvironmentScene(environmentScene: THREE.Scene): void {
@@ -652,11 +653,11 @@ function Portfolio3dNavigation(): React.ReactElement {
   return (
     <nav ref={navigationRef} className="space-y-3" aria-label="3D portfolio areas">
       <div>
-        <p className="mono mb-2 text-[10px] uppercase tracking-[0.24em] text-[rgba(219,235,247,0.72)]">
+        <p className="portfolio-3d-areas-heading mono mb-2 text-[10px] uppercase tracking-[0.24em]">
           Areas
         </p>
         <div className="grid gap-1.5">
-          {portfolio3dNavigationContracts.map((contract) => {
+          {portfolio3dNavigationContracts.map((contract, index) => {
             const isActive = state.activeSectionId === contract.id;
             const isLocked = isTransitioning && !isActive && contract.id !== "overview";
             const hotspot = getHotspotById(
@@ -688,10 +689,16 @@ function Portfolio3dNavigation(): React.ReactElement {
                   setActiveSection(contract.id);
                 }}
               >
+                <span className="portfolio-3d-area-led" aria-hidden="true" />
                 <span className="portfolio-3d-area-icon" aria-hidden="true">
-                  <Icon size={17} strokeWidth={1.9} />
+                  <Icon size={16} strokeWidth={1.85} />
                 </span>
-                <span>{portfolio3dAreaLabels[contract.id] ?? contract.label}</span>
+                <span className="portfolio-3d-area-label">
+                  {portfolio3dAreaLabels[contract.id] ?? contract.label}
+                </span>
+                <span className="portfolio-3d-area-channel mono" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
               </button>
             );
           })}

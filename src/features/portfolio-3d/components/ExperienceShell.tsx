@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ArrowUpRight, LayoutGrid, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { profile } from "@/data/profile";
 import { withPortfolio3dBasePath } from "../asset-url";
 import type { WebGLSupportStatus } from "../hooks/useWebGLSupport";
@@ -41,6 +43,7 @@ export function ExperienceShell({
           : ""
       }.`
     : "Preparing the progressive 3D runtime.";
+  const [isNavCollapsed, setIsNavCollapsed] = useState(false);
   const progressRatio =
     assetProgress && assetProgress.totalCriticalAssets > 0
       ? Math.min(100, Math.round((assetProgress.loadedCriticalAssets / assetProgress.totalCriticalAssets) * 100))
@@ -48,12 +51,37 @@ export function ExperienceShell({
   const navigationPanel = (
     <aside
       id="portfolio-3d-panel"
+      data-collapsed={isNavCollapsed ? "true" : "false"}
       inert={isScreenFocusView}
       aria-hidden={isScreenFocusView}
-      className={`portfolio-3d-shell portfolio-3d-glass-panel portfolio-3d-navigation-panel pointer-events-auto absolute bottom-5 left-5 z-20 max-h-[50dvh] w-[min(19rem,calc(100vw-2.5rem))] overflow-hidden p-3 sm:bottom-8 sm:left-8 sm:max-h-[56dvh] sm:w-[19rem] lg:left-10 transition-[opacity,transform] duration-500 ${isScreenFocusView ? "opacity-0 pointer-events-none -translate-x-10" : "opacity-100 translate-x-0"}`}
+      className={`portfolio-3d-shell portfolio-3d-glass-panel portfolio-3d-navigation-panel pointer-events-auto absolute bottom-5 left-5 z-20 max-h-[50dvh] w-[min(17.5rem,calc(100vw-2.5rem))] overflow-hidden p-3 sm:bottom-8 sm:left-8 sm:max-h-[56dvh] sm:w-[17.25rem] lg:left-10 transition-[opacity,transform] duration-500 ${isScreenFocusView ? "opacity-0 pointer-events-none -translate-x-10" : "opacity-100 translate-x-0"}`}
       aria-label="3D portfolio controls and section content"
     >
-      <div className="portfolio-3d-navigation-scroll">{navigationSlot}</div>
+      <div className="portfolio-3d-console-header">
+        <div className="portfolio-3d-console-title-group">
+          <span className="portfolio-3d-console-led" aria-hidden="true" />
+          <span className="portfolio-3d-console-title mono">
+            {isNavCollapsed ? "Areas" : "Studio Console"}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="portfolio-3d-console-toggle"
+          aria-expanded={!isNavCollapsed}
+          aria-controls="portfolio-3d-nav-body"
+          aria-label={isNavCollapsed ? "Expand areas panel" : "Collapse areas panel"}
+          onClick={() => setIsNavCollapsed((prev) => !prev)}
+        >
+          {isNavCollapsed ? (
+            <PanelLeftOpen size={14} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={14} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <div id="portfolio-3d-nav-body" className="portfolio-3d-navigation-scroll">
+        {navigationSlot}
+      </div>
     </aside>
   );
 
@@ -160,19 +188,27 @@ export function ExperienceShell({
               <button
                 id="portfolio-3d-scene-title"
                 type="button"
-                className="button-base button-secondary bg-[var(--surface-glass)] normal-case"
+                aria-label="Ryan Hidayat"
+                className="button-base button-secondary portfolio-3d-brand-plate bg-[var(--surface-glass)] normal-case"
                 onClick={onRoomReset}
               >
-                Ryan Hidayat
+                <span className="portfolio-3d-status-led" aria-hidden="true" />
+                <span className="portfolio-3d-brand-name">Ryan Hidayat</span>
+                <span className="portfolio-3d-brand-divider" aria-hidden="true" />
+                <span className="portfolio-3d-brand-tag mono" aria-hidden="true">
+                  3D STUDIO
+                </span>
               </button>
             </div>
 
             <div className="portfolio-3d-top-actions pointer-events-auto flex flex-wrap justify-end gap-2">
               <a
-                className="button-base button-secondary bg-[var(--surface-glass)]"
+                className="button-base button-secondary portfolio-3d-action-pill bg-[var(--surface-glass)]"
                 href={withPortfolio3dBasePath("/overview")}
               >
-                Standard portfolio
+                <LayoutGrid size={14} className="portfolio-3d-action-icon" aria-hidden="true" />
+                <span>Standard portfolio</span>
+                <ArrowUpRight size={14} className="portfolio-3d-action-arrow" aria-hidden="true" />
               </a>
             </div>
           </div>

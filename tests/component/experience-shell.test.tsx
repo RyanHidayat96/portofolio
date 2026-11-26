@@ -56,4 +56,38 @@ describe("ExperienceShell room header", () => {
     expect(screen.queryByRole("link", { name: /Open Standard Portfolio/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /Download CV/i })).toBeNull();
   });
+
+  it("toggles the desktop studio console panel between expanded and collapsed states", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ExperienceShell
+        webglStatus="supported"
+        canvasSlot={<div data-testid="canvas-slot" />}
+        fallbackSlot={null}
+        navigationSlot={<button type="button">Overview</button>}
+        assetProgress={{
+          isCriticalComplete: true,
+          loadedCriticalAssets: 1,
+          totalCriticalAssets: 1,
+          failedCriticalAssets: 0
+        }}
+        onRoomReset={vi.fn()}
+      />
+    );
+
+    const panel = document.getElementById("portfolio-3d-panel");
+    const toggle = screen.getByRole("button", { name: "Collapse areas panel" });
+
+    expect(panel).toHaveAttribute("data-collapsed", "false");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(toggle);
+
+    expect(panel).toHaveAttribute("data-collapsed", "true");
+    expect(screen.getByRole("button", { name: "Expand areas panel" })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+  });
 });
