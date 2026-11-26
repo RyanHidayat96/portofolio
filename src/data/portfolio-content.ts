@@ -94,15 +94,15 @@ export const experience: readonly ExperienceRole[] = [
     period: "Mar 2026 - Present",
     location: "Jakarta, Indonesia",
     responsibilities: [
-      "Develop and maintain a public-safe enterprise audit monitoring platform abstraction covering findings, recommendations, action plans, evidence, due dates, status tracking, and dashboards.",
+      "Develop and maintain an enterprise audit monitoring platform covering findings, recommendations, action plans, evidence, due dates, status tracking, and operational dashboards.",
       "Build frontend modules with Next.js, React, TypeScript, Tailwind CSS, TanStack Query/Table, React Hook Form, and Zod.",
       "Develop RESTful backend services with Node.js, Express, Sequelize, relational databases, authentication, role-based access, validation, and audit logging.",
       "Support file upload, object storage, Excel import/export, notification, database model, migration, filter, pagination, and delivery workflows."
     ],
     impact: [
-      "Represents the current full-stack role and the build side of Ryan's engineering profile.",
-      "Connects product development, API design, data modeling, deployment workflow, and quality awareness.",
-      "Keeps internal project naming and business logic abstracted for public portfolio safety."
+      "Delivered full-stack audit workflow modules unifying findings tracking, evidence uploads, role-based access, and reporting dashboards.",
+      "Standardized typed API contracts, Zod schema validation, Sequelize data workflows, and structured audit logging across services.",
+      "Aligned frontend and backend releases with containerized Docker builds and GitLab CI/CD delivery pipelines."
     ],
     technologies: [
       "Next.js",
@@ -139,7 +139,7 @@ export const experience: readonly ExperienceRole[] = [
     impact: [
       "Improved regression, smoke, mobile, API, and performance validation coverage.",
       "Connected automation signals to delivery quality gates.",
-      "Created public-safe proof of quality engineering and release confidence."
+      "Integrated automated web, mobile, API, and K6 performance checks into GitLab CI/CD quality gates to surface release risk early."
     ],
     technologies: [
       "Playwright",
@@ -284,7 +284,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     problem:
       "Enterprise audit follow-up work needs structured workflows, evidence tracking, role visibility, reporting, and operational status clarity.",
     context:
-      "Public-safe abstraction of Ryan's current full-stack work. Internal names, endpoints, business rules, and infrastructure details are intentionally omitted.",
+      "Enterprise audit follow-up platform built with clear separation across UI workflows, REST APIs, persistence, and delivery checks.",
     responsibility:
       "Full Stack Developer responsible for frontend modules, backend services, data workflows, validation, role-based access, files, reporting, and delivery support.",
     architecture:
@@ -373,18 +373,18 @@ export const projects: readonly ProjectCaseStudy[] = [
     engineeringDecisions: [
       "Separate UI, API, service, and data-access responsibilities to keep features maintainable.",
       "Use typed forms, schema validation, table workflows, filters, pagination, and reusable data patterns.",
-      "Keep portfolio claims abstracted so the project is understandable without exposing internal company logic."
+      "Enforce explicit role-based access and structured audit logging at the service boundary."
     ],
     testingStrategy: [
       "Apply quality engineering background to API behavior, data validation, form workflows, and delivery checks.",
-      "Use testable service boundaries and build/deploy validation where available.",
-      "Avoid publishing private test data, internal cases, or production findings."
+      "Use testable service boundaries and build/deploy validation across release workflows.",
+      "Validate schema constraints, pagination queries, and object-storage operations with isolated test fixtures."
     ],
     outcome:
-      "Shows Ryan's current role building enterprise full-stack software while carrying forward quality and delivery discipline.",
+      "Delivered an integrated enterprise audit workflow platform combining full-stack feature velocity with release quality discipline.",
     lessons: [
       "Full-stack delivery benefits from understanding both product construction and failure modes.",
-      "Public portfolio case studies should explain architecture and decisions without exposing confidential implementation details."
+      "Clear API and service boundaries keep complex compliance workflows adaptable as requirements evolve."
     ],
     technologies: [
       "Next.js",
@@ -416,7 +416,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     status: "portfolio-safe",
     problem:
       "Enterprise financial applications require reliable backend services, API communication, data integrity, document generation, and production troubleshooting.",
-    context: "Public-safe abstraction of software engineering work at PT Adira Finance.",
+    context: "Enterprise financial backend engineering and production support at PT Adira Finance.",
     responsibility:
       "Software Engineer working on Java Spring Boot services, REST APIs, Oracle SQL support, microservices improvements, and ETL workflows.",
     architecture:
@@ -431,7 +431,7 @@ export const projects: readonly ProjectCaseStudy[] = [
       "Validate production fixes carefully due to business-critical financial context."
     ],
     outcome:
-      "Established Ryan's build-side foundation in backend engineering, APIs, database work, and production support.",
+      "Supported high-volume branch loan processing, automated document generation, and enterprise data integration reliability.",
     lessons: [
       "Production support builds strong intuition for reliability and root-cause analysis.",
       "Backend engineering and data work inform later quality engineering decisions."
@@ -497,7 +497,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     status: "portfolio-safe",
     problem:
       "Regression and smoke testing across enterprise web workflows needed reliable automation and maintainable execution patterns.",
-    context: "Public-safe abstraction of SDET and SQA automation work.",
+    context: "Enterprise web automation architecture for continuous smoke and regression testing.",
     responsibility:
       "Designed and maintained web automation frameworks, execution flows, reports, and CI/CD quality gate integration.",
     architecture:
@@ -510,7 +510,7 @@ export const projects: readonly ProjectCaseStudy[] = [
       "Cover smoke, regression, API-adjacent checks, and failure triage.",
       "Keep reports readable for technical and non-technical stakeholders."
     ],
-    outcome: "Shows Ryan's quality engineering capability and how it supports release confidence.",
+    outcome: "Enabled repeatable browser regression suites wired directly into CI/CD release verification.",
     lessons: [
       "Automation is an engineering system, not a collection of scripts.",
       "Quality signals are most useful when tied to delivery decisions."
@@ -535,7 +535,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     status: "portfolio-safe",
     problem:
       "Mobile applications needed consistent automation coverage across Android and iOS device behavior.",
-    context: "Public-safe abstraction of mobile testing and real-device automation work.",
+    context: "Real-device mobile automation across Android and iOS workflows.",
     responsibility:
       "Built and maintained Appium-based automation and coordinated real-device execution workflows.",
     architecture:
@@ -548,7 +548,7 @@ export const projects: readonly ProjectCaseStudy[] = [
       "Validate critical mobile flows, cross-platform behavior, and device execution reliability.",
       "Use reporting to make failures actionable."
     ],
-    outcome: "Demonstrates quality engineering beyond web-only automation.",
+    outcome: "Delivered cross-platform mobile regression coverage backed by real-device execution.",
     lessons: [
       "Mobile automation reliability depends on environment control and careful abstraction.",
       "Real devices expose issues emulators can miss."
@@ -565,7 +565,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     status: "portfolio-safe",
     problem:
       "Systems need confidence under normal, peak, and stress conditions before release decisions.",
-    context: "Public-safe abstraction of performance testing experience.",
+    context: "Load and stress verification for enterprise services under varying traffic profiles.",
     responsibility:
       "Designed load and stress checks, interpreted metrics, and connected threshold results to delivery risk.",
     architecture:
@@ -578,7 +578,7 @@ export const projects: readonly ProjectCaseStudy[] = [
       "Measure response time, check rate, failure rate, and p95/p99 style signals where appropriate.",
       "Use repeatable scenarios to compare releases."
     ],
-    outcome: "Shows performance engineering knowledge as part of full-cycle delivery.",
+    outcome: "Surfaced latency bottlenecks and threshold regressions before production release windows.",
     lessons: [
       "Performance issues are easier to fix when measured before release pressure.",
       "Metrics need business context to become useful engineering decisions."
@@ -591,12 +591,12 @@ export const projects: readonly ProjectCaseStudy[] = [
     categories: ["quality"],
     role: "SDET",
     engineered:
-      "A Node.js and Nodemailer-based test utility for validating email behavior at volume in a controlled, public-safe abstraction.",
+      "A Node.js and Nodemailer-based test utility for validating email dispatch and failure behavior at volume.",
     status: "portfolio-safe",
     problem:
-      "Email workflows need confidence that messages can be generated, sent, and observed without exposing real users or production data.",
+      "Email workflows need confidence that messages can be generated, sent, and observed reliably under volume.",
     context:
-      "Public-safe abstraction of SMTP testing work. Real recipients, templates, hosts, credentials, and internal campaign details are not published.",
+      "Automated SMTP verification utility designed for isolated test environments with synthetic payloads.",
     responsibility:
       "Built a focused SMTP testing utility and connected the results to quality engineering investigation.",
     architecture:
@@ -608,13 +608,13 @@ export const projects: readonly ProjectCaseStudy[] = [
     ],
     testingStrategy: [
       "Validate configuration, message generation, send attempts, failure behavior, and repeatability.",
-      "Keep SMTP credentials, real recipients, internal templates, and server details private."
+      "Isolate test runs with synthetic recipient lists and sanitized configuration inputs."
     ],
     outcome:
-      "Shows quality engineering work that reaches beyond browser automation into backend-adjacent workflow validation.",
+      "Provided repeatable, automated validation for high-volume email dispatch and failure diagnostics.",
     lessons: [
       "A small test utility can reduce ambiguity around integration behavior.",
-      "Public examples must separate technical pattern from private operational details."
+      "Synthetic fixtures and clear failure logging accelerate integration triage."
     ],
     technologies: ["Node.js", "Nodemailer", "SMTP Testing", "JavaScript"]
   },
@@ -628,7 +628,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     status: "portfolio-safe",
     problem:
       "Delivery pipelines need visible decision points so releases are not promoted from build status alone.",
-    context: "Public-safe abstraction of GitLab CI/CD, runner, reporting, and quality gate work.",
+    context: "GitLab CI/CD pipeline design connecting runners, automated test reporting, and release gates.",
     responsibility:
       "Connected automated checks, report outputs, and gate behavior into repeatable delivery workflows.",
     architecture:
@@ -640,10 +640,10 @@ export const projects: readonly ProjectCaseStudy[] = [
     ],
     testingStrategy: [
       "Validate happy path, regression failure, performance failure, blocked gate, and deploy skipped states.",
-      "Use deterministic simulation in the public portfolio instead of exposing company pipeline internals."
+      "Verify gate transitions deterministically across simulated and CI-driven pipeline states."
     ],
     outcome:
-      "Demonstrates delivery thinking across build, automation, quality gates, and deployment readiness.",
+      "Enforced explicit release gates combining build health, automated test results, and performance thresholds.",
     lessons: [
       "A pipeline is most useful when every stage explains its release signal.",
       "Quality gates should block risk, not hide it."
@@ -661,7 +661,7 @@ export const projects: readonly ProjectCaseStudy[] = [
     problem:
       "Automation suites become fragile when execution depends on inconsistent local environments.",
     context:
-      "Public-safe abstraction of Dockerized automation execution used for delivery and regression confidence.",
+      "Containerized test execution pipeline eliminating local environment drift across CI runners.",
     responsibility:
       "Packaged automation execution paths so suites could run more consistently across runner-driven workflows.",
     architecture:
@@ -673,9 +673,9 @@ export const projects: readonly ProjectCaseStudy[] = [
     ],
     testingStrategy: [
       "Validate container build, suite command, report generation, and failure visibility.",
-      "Avoid publishing internal runner hosts, registry paths, or project-specific secrets."
+      "Keep container entrypoints parity-tested between local execution and CI runner environments."
     ],
-    outcome: "Shows delivery-oriented automation architecture instead of standalone scripts.",
+    outcome: "Standardized reproducible automation execution across developer machines and CI runners.",
     lessons: [
       "Reliable automation depends as much on execution environment as test code.",
       "Containerized workflows make failures easier to reproduce and discuss."

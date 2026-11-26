@@ -76,7 +76,7 @@ export const portfolio3dAssets = [
     fileName: 'haker_room.glb',
     sourcePath: 'assets/haker_room.glb',
     publicPath: '/models/portfolio-3d/haker_room.glb',
-    byteSize: 5534084,
+    byteSize: 1412640,
     sceneName: 'Scene',
     rootNodeName: 'Scene',
     loadingTier: 'critical',
@@ -85,7 +85,7 @@ export const portfolio3dAssets = [
     fallbackTransform: fullRoomPreviewTransform,
     boundingBox: { min: [-43.886, -10.948, -72.448], max: [13.842, 75.673, 36.833] },
     nodes: {},
-    extensions: ['KHR_materials_emissive_strength']
+    extensions: ['KHR_draco_mesh_compression', 'KHR_lights_punctual']
   },
   {
     id: 'desk',

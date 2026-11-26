@@ -32,4 +32,31 @@ describe("ExperienceShell room header", () => {
 
     expect(onRoomReset).toHaveBeenCalledOnce();
   });
+
+  it("shows a branded splash with immediate standard portfolio and CV access while loading", () => {
+    render(
+      <ExperienceShell
+        webglStatus="supported"
+        canvasSlot={<div data-testid="canvas-slot" />}
+        fallbackSlot={null}
+        navigationSlot={<button type="button">Overview</button>}
+        assetProgress={{
+          isCriticalComplete: false,
+          loadedCriticalAssets: 0,
+          totalCriticalAssets: 1,
+          failedCriticalAssets: 0
+        }}
+        onRoomReset={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole("heading", { name: "Ryan Hidayat" })).toBeVisible();
+    expect(screen.getByText("Full Stack Engineer × SDET")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveAttribute("id", "portfolio-3d-loading-status");
+    expect(screen.getByRole("link", { name: /Open Standard Portfolio/i })).toHaveAttribute(
+      "href",
+      "/overview"
+    );
+    expect(screen.getByRole("link", { name: /Download CV/i })).toHaveAttribute("href", "/cv.pdf");
+  });
 });

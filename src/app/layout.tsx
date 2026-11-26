@@ -3,6 +3,9 @@ import localFont from "next/font/local";
 import { getAbsoluteUrl, siteConfig } from "@/config/site";
 import { StructuredData } from "./StructuredData";
 import "./globals.css";
+import "./styles/workspace-sections.css";
+import "./styles/portfolio-3d-room.css";
+import "./styles/room-posters.css";
 
 const portfolioSans = localFont({
   src: "./fonts/vt323-latin.woff2",

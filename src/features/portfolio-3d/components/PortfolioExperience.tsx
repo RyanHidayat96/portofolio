@@ -518,7 +518,6 @@ function ModelViewerRenderCalibration(): null {
 
   useEffect(() => {
     configurePortfolio3dRenderer(gl);
-    if (typeof window !== "undefined") (window as any).__threeScene = scene;
 
     const canvasScene = sceneRef.current;
     const previousEnvironment = canvasScene.environment;

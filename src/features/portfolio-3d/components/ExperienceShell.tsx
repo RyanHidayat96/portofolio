@@ -1,5 +1,8 @@
 "use client";
 
+import { ArrowRight, Download } from "lucide-react";
+import { profile } from "@/data/profile";
+import { isPortfolioValueConfigured } from "@/lib/portfolio-values";
 import { withPortfolio3dBasePath } from "../asset-url";
 import type { WebGLSupportStatus } from "../hooks/useWebGLSupport";
 import type { Portfolio3dLoadingProgress } from "../types";
@@ -31,14 +34,20 @@ export function ExperienceShell({
   const hasCriticalAssetFailure = Boolean(
     assetProgress && assetProgress.isCriticalComplete && assetProgress.failedCriticalAssets > 0
   );
-  const loadingLabel = webglStatus === "checking" ? "checking webgl" : "loading critical assets";
+  const loadingLabel =
+    webglStatus === "checking" ? "Initializing WebGL studio" : "Preparing 3D engineering room";
   const loadingDetail = assetProgress
-    ? `${assetProgress.loadedCriticalAssets}/${assetProgress.totalCriticalAssets} critical assets ready${
+    ? `${assetProgress.loadedCriticalAssets}/${assetProgress.totalCriticalAssets} room stage assets ready${
         assetProgress.failedCriticalAssets > 0
           ? `, ${assetProgress.failedCriticalAssets} failed`
           : ""
       }.`
     : "Preparing the progressive 3D runtime.";
+  const hasCv = isPortfolioValueConfigured(profile.contact.cv.href);
+  const progressRatio =
+    assetProgress && assetProgress.totalCriticalAssets > 0
+      ? Math.min(100, Math.round((assetProgress.loadedCriticalAssets / assetProgress.totalCriticalAssets) * 100))
+      : null;
   const navigationPanel = (
     <aside
       id="portfolio-3d-panel"
@@ -86,17 +95,59 @@ export function ExperienceShell({
           {canvasSlot}
 
           {isWaitingForRuntime ? (
-            <div className="absolute inset-0 z-30 grid place-items-center bg-[var(--surface-deep-92)] px-6 text-center backdrop-blur-sm">
-              <div
-                id="portfolio-3d-loading-status"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                <p className="mono text-xs uppercase tracking-[0.24em] text-[var(--accent)]">
-                  {loadingLabel}
-                </p>
-                <p className="mt-2 text-sm text-[var(--text-muted)]">{loadingDetail}</p>
+            <div className="portfolio-3d-splash-backdrop absolute inset-0 z-30 grid place-items-center bg-[var(--surface-deep-92)] px-5 py-6 backdrop-blur-sm">
+              <div className="portfolio-3d-splash-card">
+                <p className="portfolio-3d-splash-eyebrow mono">{profile.headline}</p>
+                <h1 className="portfolio-3d-splash-title">{profile.name}</h1>
+                <p className="portfolio-3d-splash-tagline">{profile.tagline}</p>
+
+                <div
+                  id="portfolio-3d-loading-status"
+                  className="portfolio-3d-splash-status"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  <div className="portfolio-3d-splash-status-row">
+                    <span className="mono text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                      {loadingLabel}
+                    </span>
+                    <span className="mono text-xs text-[var(--text-secondary)]">
+                      {progressRatio !== null ? `${progressRatio}%` : "..."}
+                    </span>
+                  </div>
+                  <div className="portfolio-3d-splash-track" aria-hidden="true">
+                    <span
+                      className={
+                        progressRatio === null
+                          ? "portfolio-3d-splash-fill portfolio-3d-splash-fill--indeterminate"
+                          : "portfolio-3d-splash-fill"
+                      }
+                      style={progressRatio !== null ? { width: `${Math.max(18, progressRatio)}%` } : undefined}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-[var(--text-muted)]">{loadingDetail}</p>
+                </div>
+
+                <div className="portfolio-3d-splash-actions">
+                  <a
+                    className="button-base button-primary"
+                    href={withPortfolio3dBasePath("/overview")}
+                  >
+                    <span>Open Standard Portfolio</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                  {hasCv ? (
+                    <a
+                      className="button-base button-secondary"
+                      href={profile.contact.cv.href}
+                      download="cv.pdf"
+                    >
+                      <Download size={16} aria-hidden="true" />
+                      <span>Download CV</span>
+                    </a>
+                  ) : null}
+                </div>
               </div>
             </div>
           ) : hasCriticalAssetFailure ? (
