@@ -168,7 +168,11 @@ export function ArcadeMarqueeDisplay({
 
     const paintIfIdle = (): void => {
       if (document.hidden) return;
-      if (state.activeSectionId !== "overview" || state.navigationState !== "overview") return;
+      const isOverviewActive =
+        state.activeSectionId === "overview" && state.navigationState === "overview";
+      const isPipelineActive =
+        state.activeSectionId === "pipeline" && state.navigationState === "section-open";
+      if (!isOverviewActive && !isPipelineActive) return;
 
       const now = performance.now();
       if (now - runtime.lastRenderedAt < marqueeIdleIntervalMs - 10) return;
@@ -307,7 +311,7 @@ function isMarqueeVisible(
     projection.x >= -1.08 &&
     projection.x <= 1.08 &&
     projection.y >= -1.08 &&
-    projection.y <= 1.08
+    projection.y <= 1.22
   );
 }
 
