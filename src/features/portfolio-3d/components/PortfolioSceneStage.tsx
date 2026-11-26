@@ -610,11 +610,10 @@ interface CameraTransitionState {
   readonly activeSectionId: string;
   readonly finalNavigationState: 'overview' | 'section-open';
   readonly startedAt: number;
-  // Only the return journey advances by rendered frames. A synchronous CSS3D
-  // update must not consume it and make the next frame teleport.
+  // Advance by rendered frames so synchronous CSS3D/layout work cannot make the camera skip ahead.
   readonly usesFrameClock: boolean;
-  readonly lastFrameAt: number | null;
-  readonly elapsedMs: number;
+  lastFrameAt: number | null;
+  elapsedMs: number;
   readonly durationMs: number;
   readonly startPosition: THREE.Vector3;
   readonly targetPosition: THREE.Vector3;
@@ -626,7 +625,7 @@ interface CameraTransitionState {
   readonly targetFov: number;
 }
 
-const maximumCameraTransitionFrameStepMs = 100;
+const maximumCameraTransitionFrameStepMs = 40;
 
 function CameraNavigationRig({
   runtimeNodesByAsset,
@@ -767,16 +766,16 @@ function CameraNavigationRig({
       activeSectionId: state.activeSectionId,
       finalNavigationState: isReturningToOverview ? 'overview' : 'section-open',
       startedAt: performance.now(),
-      usesFrameClock: isReturningToOverview && !prefersReducedMotion,
+      usesFrameClock: !prefersReducedMotion,
       lastFrameAt: null,
       elapsedMs: 0,
       durationMs: prefersReducedMotion
         ? preset.reducedMotionMs
         : isReturningToOverview
-          ? 480
+          ? 850
           : isScreenJourney
-            ? Math.max(650, preset.transitionMs)
-            : preset.transitionMs,
+            ? Math.max(1250, Math.round(preset.transitionMs * 1.35))
+            : Math.round(preset.transitionMs * 1.35),
       startPosition: camera.position.clone(),
       targetPosition,
       targetLookAt: target.clone(),
@@ -808,10 +807,7 @@ function CameraNavigationRig({
     }
 
     if (transition.usesFrameClock && transition.lastFrameAt === null) {
-      transitionRef.current = {
-        ...transition,
-        lastFrameAt: performance.now()
-      };
+      transition.lastFrameAt = performance.now();
       rootState.invalidate();
       return;
     }
@@ -821,16 +817,12 @@ function CameraNavigationRig({
       // R3F's clock includes blocked main-thread time. Limit one rendered
       // frame after a long task, so CSS3D layout work cannot skip back.
       const now = performance.now();
-      const elapsedMs = Math.min(
+      transition.elapsedMs = Math.min(
         transition.durationMs,
         transition.elapsedMs + Math.min(now - (transition.lastFrameAt ?? now), maximumCameraTransitionFrameStepMs)
       );
-      transitionRef.current = {
-        ...transition,
-        lastFrameAt: now,
-        elapsedMs
-      };
-      progress = transition.durationMs <= 0 ? 1 : elapsedMs / transition.durationMs;
+      transition.lastFrameAt = now;
+      progress = transition.durationMs <= 0 ? 1 : transition.elapsedMs / transition.durationMs;
     } else {
       progress = transition.durationMs <= 0
         ? 1
