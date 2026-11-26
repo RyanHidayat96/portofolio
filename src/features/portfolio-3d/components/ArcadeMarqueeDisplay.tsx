@@ -1,6 +1,6 @@
 "use client";
 
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { ArcadeScreenPlacement } from "../arcade-screen";
@@ -10,15 +10,15 @@ const marqueeMessage = "Ryan Hidayat - 087775009393";
 const marqueeCanvasWidth = 640;
 const marqueeCanvasHeight = 144;
 const marqueeDotPitch = 15;
-// One animation step equals one physical LED-dot column, keeping the running
-// sign crisp while avoiding an unnecessary full-room redraw during camera motion.
-const marqueeFrameIntervalMs = 125;
+// Advance cleanly at idle (~100ms per dot column) while piggybacking at 60fps on active room/camera frames.
+const marqueeIdleIntervalMs = 100;
 const marqueeScrollPixelsPerSecond = marqueeDotPitch * 10;
 const marqueeGlyphWidth = 5;
 const marqueeGlyphHeight = 7;
 const marqueeCharacterAdvance = marqueeDotPitch * 6;
 const marqueeMessageWidth = marqueeMessage.length * marqueeCharacterAdvance;
 const marqueeMessageGap = 90;
+const marqueeCycleWidth = marqueeMessageWidth + marqueeMessageGap;
 // Keep only a slim black reveal around the LED frame. Horizontal inset values
 // are derived from these values to remain physically equal on the marquee.
 const marqueeBorderVerticalInset = 10;
@@ -53,6 +53,43 @@ const ledGlyphs: Readonly<Record<string, readonly string[]>> = {
   " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"]
 };
 
+const marqueeVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const marqueeFragmentShader = /* glsl */ `
+  uniform sampler2D uBackground;
+  uniform sampler2D uMessage;
+  uniform float uScrollPx;
+  uniform vec2 uCanvasSize;
+  uniform vec2 uClipMin;
+  uniform vec2 uClipMax;
+  uniform vec2 uMessageSize;
+  uniform float uBaselineY;
+  varying vec2 vUv;
+
+  void main() {
+    vec4 outColor = texture2D(uBackground, vUv);
+    float cx = vUv.x * uCanvasSize.x;
+    float cy = (1.0 - vUv.y) * uCanvasSize.y;
+
+    if (cx >= uClipMin.x && cx <= uClipMax.x && cy >= uClipMin.y && cy <= uClipMax.y) {
+      float msgY = cy - uBaselineY;
+      if (msgY >= 0.0 && msgY < uMessageSize.y) {
+        vec2 msgUv = vec2(fract((cx + uScrollPx) / uMessageSize.x), 1.0 - msgY / uMessageSize.y);
+        vec4 msg = texture2D(uMessage, msgUv);
+        outColor.rgb = msg.rgb + outColor.rgb * (1.0 - msg.a);
+      }
+    }
+
+    gl_FragColor = vec4(outColor.rgb, 1.0);
+  }
+`;
+
 export function ArcadeMarqueeDisplay({
   marquee
 }: Readonly<{
@@ -61,73 +98,90 @@ export function ArcadeMarqueeDisplay({
   const { camera, invalidate, gl } = useThree();
   const { state } = usePortfolio3dState();
   const runtimeRef = useRef<MarqueeRuntime | null>(null);
-  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [material, setMaterial] = useState<THREE.ShaderMaterial | null>(null);
 
   useLayoutEffect(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = marqueeCanvasWidth;
-    canvas.height = marqueeCanvasHeight;
-    canvas.className = "arcade-marquee-display-canvas";
-    const context = canvas.getContext("2d");
-    if (!context) return;
-
     const layout = createMarqueeCanvasLayout(marquee);
     const backgroundCanvas = createMarqueeBackground(layout);
     const messageCanvas = createMarqueeMessage();
-    const nextTexture = createMarqueeTexture(canvas, gl);
-    const projection = new THREE.Vector3();
+    const backgroundTexture = createStaticMarqueeTexture(backgroundCanvas, gl, false);
+    const messageTexture = createStaticMarqueeTexture(messageCanvas, gl, true);
+    const baselineY = Math.round((marqueeCanvasHeight - marqueeGlyphHeight * marqueeDotPitch) / 2);
+
+    const nextMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uBackground: { value: backgroundTexture },
+        uMessage: { value: messageTexture },
+        uScrollPx: { value: getMarqueeScrollOffsetPx(performance.now()) },
+        uCanvasSize: { value: new THREE.Vector2(marqueeCanvasWidth, marqueeCanvasHeight) },
+        uClipMin: { value: new THREE.Vector2(layout.contentHorizontalInset, layout.contentVerticalInset) },
+        uClipMax: {
+          value: new THREE.Vector2(
+            marqueeCanvasWidth - layout.contentHorizontalInset,
+            marqueeCanvasHeight - layout.contentVerticalInset
+          )
+        },
+        uMessageSize: { value: new THREE.Vector2(marqueeCycleWidth, marqueeGlyphHeight * marqueeDotPitch) },
+        uBaselineY: { value: baselineY }
+      },
+      vertexShader: marqueeVertexShader,
+      fragmentShader: marqueeFragmentShader,
+      depthTest: true,
+      depthWrite: true,
+      fog: false,
+      toneMapped: false,
+      side: THREE.FrontSide
+    });
+
     const runtime: MarqueeRuntime = {
-      context,
-      backgroundCanvas,
-      messageCanvas,
-      projection,
-      layout,
-      texture: nextTexture
+      projection: new THREE.Vector3(),
+      backgroundTexture,
+      messageTexture,
+      material: nextMaterial,
+      lastRenderedAt: performance.now()
     };
     runtimeRef.current = runtime;
-    drawMarquee(runtime, performance.now());
-    setTexture(nextTexture);
+    setMaterial(nextMaterial);
     invalidate();
 
     return () => {
       if (runtimeRef.current === runtime) runtimeRef.current = null;
-      nextTexture.dispose();
+      nextMaterial.dispose();
+      backgroundTexture.dispose();
+      messageTexture.dispose();
     };
   }, [gl, invalidate, marquee]);
+
+  useFrame((rootState) => {
+    const runtime = runtimeRef.current;
+    if (!runtime || document.hidden) return;
+    if (!isMarqueeVisible(rootState.camera, marquee, runtime.projection)) return;
+
+    const now = performance.now();
+    runtime.material.uniforms.uScrollPx.value = getMarqueeScrollOffsetPx(now);
+    runtime.lastRenderedAt = now;
+  });
 
   useLayoutEffect(() => {
     const runtime = runtimeRef.current;
     if (!runtime) return;
 
-    const lastCameraPos = new THREE.Vector3().copy(camera.position);
-    const lastCameraQuat = new THREE.Quaternion().copy(camera.quaternion);
-    let lastCameraMoveAt = 0;
-
-    const paint = (): void => {
+    const paintIfIdle = (): void => {
       if (document.hidden) return;
       if (state.activeSectionId !== "overview" || state.navigationState !== "overview") return;
 
       const now = performance.now();
-      if (
-        lastCameraPos.distanceToSquared(camera.position) > 1e-6 ||
-        1 - Math.abs(lastCameraQuat.dot(camera.quaternion)) > 1e-6
-      ) {
-        lastCameraPos.copy(camera.position);
-        lastCameraQuat.copy(camera.quaternion);
-        lastCameraMoveAt = now;
-        return;
-      }
-
-      if (now - lastCameraMoveAt < 180) return;
+      if (now - runtime.lastRenderedAt < marqueeIdleIntervalMs - 10) return;
       if (!isMarqueeVisible(camera, marquee, runtime.projection)) return;
-      drawMarquee(runtime, now);
+
+      runtime.material.uniforms.uScrollPx.value = getMarqueeScrollOffsetPx(now);
+      runtime.lastRenderedAt = now;
       invalidate();
     };
 
-    paint();
-    const intervalId = window.setInterval(paint, marqueeFrameIntervalMs);
+    const intervalId = window.setInterval(paintIfIdle, marqueeIdleIntervalMs);
     const onVisibilityChange = (): void => {
-      if (!document.hidden) paint();
+      if (!document.hidden) paintIfIdle();
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
 
@@ -135,33 +189,28 @@ export function ArcadeMarqueeDisplay({
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [camera, invalidate, marquee, state.activeSectionId, state.navigationState, texture]);
+  }, [camera, invalidate, marquee, material, state.activeSectionId, state.navigationState]);
 
-  if (!texture) return null;
+  if (!material) return null;
 
   return (
-    <mesh name="Arcade_Marquee_Display" position={marquee.position} quaternion={marquee.quaternion}>
+    <mesh
+      name="Arcade_Marquee_Display"
+      position={marquee.position}
+      quaternion={marquee.quaternion}
+      material={material}
+    >
       <planeGeometry args={[marquee.width, marquee.height]} />
-      <meshBasicMaterial
-        map={texture}
-        color="#ffffff"
-        depthTest
-        depthWrite
-        fog={false}
-        toneMapped={false}
-        side={THREE.FrontSide}
-      />
     </mesh>
   );
 }
 
 interface MarqueeRuntime {
-  readonly context: CanvasRenderingContext2D;
-  readonly backgroundCanvas: HTMLCanvasElement;
-  readonly messageCanvas: HTMLCanvasElement;
   readonly projection: THREE.Vector3;
-  readonly layout: MarqueeCanvasLayout;
-  readonly texture: THREE.CanvasTexture;
+  readonly backgroundTexture: THREE.CanvasTexture;
+  readonly messageTexture: THREE.CanvasTexture;
+  readonly material: THREE.ShaderMaterial;
+  lastRenderedAt: number;
 }
 
 interface MarqueeCanvasLayout {
@@ -217,51 +266,33 @@ function createMarqueeBackground(layout: MarqueeCanvasLayout): HTMLCanvasElement
 
 function createMarqueeMessage(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = marqueeMessageWidth;
+  canvas.width = marqueeCycleWidth;
   canvas.height = marqueeGlyphHeight * marqueeDotPitch;
   const context = canvas.getContext("2d");
   if (context) drawLedMessage(context, marqueeMessage, 0, 0, 0);
   return canvas;
 }
 
-function createMarqueeTexture(
+function createStaticMarqueeTexture(
   canvas: HTMLCanvasElement,
-  gl: THREE.WebGLRenderer
+  gl: THREE.WebGLRenderer,
+  repeatingMessage: boolean
 ): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.premultiplyAlpha = repeatingMessage;
   texture.anisotropy = Math.min(4, gl.capabilities.getMaxAnisotropy());
   texture.generateMipmaps = false;
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
-  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapS = repeatingMessage ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.needsUpdate = true;
   return texture;
 }
 
-function drawMarquee(runtime: MarqueeRuntime, timestamp: number): void {
-  const { backgroundCanvas, context, layout, messageCanvas } = runtime;
-  context.drawImage(backgroundCanvas, 0, 0);
-
-  // Repeat only over the message and its separator. Including the display
-  // width here created a full blank lap before the next copy entered.
-  const messageCycleWidth = marqueeMessageWidth + marqueeMessageGap;
-  const messageOffset = ((timestamp / 1000) * marqueeScrollPixelsPerSecond) % messageCycleWidth;
-  const startX = -messageOffset;
-  const baselineY = Math.round((marqueeCanvasHeight - marqueeGlyphHeight * marqueeDotPitch) / 2);
-  context.save();
-  context.beginPath();
-  context.rect(
-    layout.contentHorizontalInset,
-    layout.contentVerticalInset,
-    marqueeCanvasWidth - layout.contentHorizontalInset * 2,
-    marqueeCanvasHeight - layout.contentVerticalInset * 2
-  );
-  context.clip();
-  context.drawImage(messageCanvas, startX, baselineY);
-  context.drawImage(messageCanvas, startX + messageCycleWidth, baselineY);
-  context.restore();
-  runtime.texture.needsUpdate = true;
+function getMarqueeScrollOffsetPx(timestamp: number): number {
+  return ((timestamp / 1000) * marqueeScrollPixelsPerSecond) % marqueeCycleWidth;
 }
 
 function isMarqueeVisible(
