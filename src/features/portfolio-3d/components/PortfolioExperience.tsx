@@ -516,6 +516,7 @@ function ModelViewerRenderCalibration(): null {
     const previousEnvironmentIntensity = canvasScene.environmentIntensity;
     const pmremGenerator = new THREE.PMREMGenerator(gl);
     const environmentScene = new RoomEnvironment();
+    environmentScene.rotation.y = Math.PI * 0.25;
     const environment = pmremGenerator.fromScene(environmentScene, 0.04).texture;
 
     pmremGenerator.dispose();

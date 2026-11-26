@@ -653,7 +653,7 @@ def upgrade_materials_and_uvs(maps):
         elif mname == "Walls_Balanced_Like_Left":
             for k in ("Emission Strength",):
                 if k in bsdf.inputs:
-                    bsdf.inputs[k].default_value = 0.0
+                    bsdf.inputs[k].default_value = 0.07
             set_bsdf_value(bsdf, ("Specular IOR Level", "Specular"), 0.22)
             attach_normal_and_mr(mat, normal_img=maps["plaster_norm"], mr_img=maps["plaster_mr"], normal_scale=0.45, uv_scale=3.5)
         elif mname == "Material.016":
@@ -707,6 +707,18 @@ def subdivide_room_shells_and_bake_ao():
         if not obj or obj.type != "MESH":
             continue
         set_active_single(obj)
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+        if name == "expanded_back_wall" and len(obj.data.polygons) > 0:
+            n_world = (obj.matrix_world.to_3x3().inverted_safe().transposed() @ obj.data.polygons[0].normal).normalized()
+            if n_world.y > 0.0:
+                bm = bmesh.new()
+                bm.from_mesh(obj.data)
+                bmesh.ops.reverse_faces(bm, faces=bm.faces)
+                bm.normal_update()
+                bm.to_mesh(obj.data)
+                bm.free()
+                obj.data.update()
+        set_active_single(obj)
         bpy.ops.object.mode_set(mode="EDIT")
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.subdivide(number_cuts=cuts)
@@ -714,11 +726,35 @@ def subdivide_room_shells_and_bake_ao():
 
         ao_uv = obj.data.uv_layers.get("UVMap_AO") or obj.data.uv_layers.new(name="UVMap_AO")
         obj.data.uv_layers.active = ao_uv
-        set_active_single(obj)
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.lightmap_pack(PREF_CONTEXT="ALL_FACES", PREF_PACK_IN_ONE=True, PREF_MARGIN_DIV=0.05)
-        bpy.ops.object.mode_set(mode="OBJECT")
+        mw = obj.matrix_world
+        pts = [mw @ v.co for v in obj.data.vertices]
+        if name == "expanded_left_wall":
+            y0, y1 = min(p.y for p in pts), max(p.y for p in pts)
+            z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+            for poly in obj.data.polygons:
+                for li in poly.loop_indices:
+                    co = mw @ obj.data.vertices[obj.data.loops[li].vertex_index].co
+                    u = 0.02 + 0.96 * ((co.y - y0) / max(0.01, y1 - y0))
+                    v = 0.02 + 0.96 * ((co.z - z0) / max(0.01, z1 - z0))
+                    ao_uv.data[li].uv = (u, v)
+        elif name == "expanded_back_wall":
+            x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+            z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+            for poly in obj.data.polygons:
+                for li in poly.loop_indices:
+                    co = mw @ obj.data.vertices[obj.data.loops[li].vertex_index].co
+                    u = 0.02 + 0.96 * ((co.x - x0) / max(0.01, x1 - x0))
+                    v = 0.02 + 0.96 * ((co.z - z0) / max(0.01, z1 - z0))
+                    ao_uv.data[li].uv = (u, v)
+        else:
+            x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+            y0, y1 = min(p.y for p in pts), max(p.y for p in pts)
+            for poly in obj.data.polygons:
+                for li in poly.loop_indices:
+                    co = mw @ obj.data.vertices[obj.data.loops[li].vertex_index].co
+                    u = 0.02 + 0.96 * ((co.x - x0) / max(0.01, x1 - x0))
+                    v = 0.02 + 0.96 * ((co.y - y0) / max(0.01, y1 - y0))
+                    ao_uv.data[li].uv = (u, v)
 
         ao_img = bpy.data.images.new(f"AO_{name}", width=res, height=res, alpha=False)
         ao_img.colorspace_settings.name = "Non-Color"
@@ -738,6 +774,11 @@ def subdivide_room_shells_and_bake_ao():
         set_active_single(obj)
         try:
             bpy.ops.object.bake(type="AO", margin=4)
+            px = np.array(ao_img.pixels[:], dtype=np.float32)
+            px[0::4] = np.clip(0.50 + 0.50 * px[0::4], 0.0, 1.0)
+            px[1::4] = np.clip(0.50 + 0.50 * px[1::4], 0.0, 1.0)
+            px[2::4] = np.clip(0.50 + 0.50 * px[2::4], 0.0, 1.0)
+            ao_img.pixels.foreach_set(px)
             ao_img.pack()
         except Exception as exc:
             print(f"AO bake warning on {name}: {exc}")
@@ -751,11 +792,11 @@ def setup_warm_moody_lights():
         bpy.data.objects.remove(o, do_unlink=True)
 
     configs = [
-        ("Studio_Key_Warm", "POINT", (0.25, -0.35, 2.85), (1.0, 0.84, 0.68), 0.37, 0.25),
-        ("DeskLamp_Left_Warm", "POINT", (-1.38, 0.66, 1.06), (1.0, 0.72, 0.42), 0.10, 0.08),
-        ("DeskLamp_Right_Warm", "POINT", (0.04, 1.48, 1.08), (1.0, 0.74, 0.46), 0.10, 0.08),
-        ("Window_Rim_CoolSlate", "POINT", (2.35, 0.65, 2.25), (0.58, 0.74, 0.96), 0.16, 0.35),
-        ("CoffeeTable_Fill_Warm", "POINT", (1.28, -0.65, 1.65), (1.0, 0.80, 0.60), 0.085, 0.22),
+        ("Studio_Key_Warm", "POINT", (0.0, 0.0, 2.75), (1.0, 0.85, 0.70), 0.34, 0.28),
+        ("LeftWall_WarmFill", "POINT", (-0.35, -0.95, 2.10), (1.0, 0.86, 0.74), 0.14, 0.35),
+        ("RightRim_SoftSlate", "POINT", (1.85, -0.65, 2.15), (0.86, 0.89, 0.96), 0.08, 0.35),
+        ("DeskLamp_Left_Warm", "POINT", (-1.38, 0.66, 1.06), (1.0, 0.76, 0.48), 0.10, 0.08),
+        ("DeskLamp_Right_Warm", "POINT", (0.04, 1.48, 1.08), (1.0, 0.76, 0.48), 0.09, 0.08),
     ]
 
     for name, ltype, loc, col, energy, radius in configs:

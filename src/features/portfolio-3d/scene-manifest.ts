@@ -76,7 +76,7 @@ export const portfolio3dAssets = [
     fileName: 'haker_room.glb',
     sourcePath: 'assets/haker_room.glb',
     publicPath: '/models/portfolio-3d/haker_room.glb',
-    byteSize: 1272032,
+    byteSize: 1187608,
     sceneName: 'Scene',
     rootNodeName: 'Scene',
     loadingTier: 'critical',
