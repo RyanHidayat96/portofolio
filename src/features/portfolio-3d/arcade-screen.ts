@@ -252,6 +252,21 @@ function getTextureRightAxis(
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   const c = new THREE.Vector3();
+  const ab = new THREE.Vector3();
+  const ac = new THREE.Vector3();
+  const localNormal = new THREE.Vector3();
+
+  for (const [ai, bi, ci] of triangles) {
+    a.fromBufferAttribute(positions, ai);
+    b.fromBufferAttribute(positions, bi);
+    c.fromBufferAttribute(positions, ci);
+    localNormal.add(ab.subVectors(b, a).cross(ac.subVectors(c, a)));
+  }
+  const hasNormal = localNormal.lengthSq() >= 0.000001;
+  if (hasNormal) localNormal.normalize();
+
+  let bestTangent: THREE.Vector3 | undefined;
+  let bestDepth = -Infinity;
 
   for (const [ai, bi, ci] of triangles) {
     a.fromBufferAttribute(positions, ai);
@@ -269,10 +284,21 @@ function getTextureRightAxis(
       .multiplyScalar(dv2)
       .sub(new THREE.Vector3().subVectors(c, a).multiplyScalar(dv1))
       .multiplyScalar(1 / determinant);
-    if (tangent.lengthSq() > 0.000001) return tangent.normalize();
+    if (tangent.lengthSq() <= 0.000001) continue;
+
+    // Prefer the front-most sheet so Draco triangle reordering cannot latch onto a rotated under-layer.
+    const depth = hasNormal
+      ? ((a.x + b.x + c.x) * localNormal.x +
+         (a.y + b.y + c.y) * localNormal.y +
+         (a.z + b.z + c.z) * localNormal.z) / 3
+      : 0;
+    if (!bestTangent || depth > bestDepth + 0.000001) {
+      bestDepth = depth;
+      bestTangent = tangent.normalize();
+    }
   }
 
-  return undefined;
+  return bestTangent;
 }
 
 function resolveMaterialScreenPlacement(

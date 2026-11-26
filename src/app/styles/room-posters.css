@@ -53,6 +53,10 @@
      • Tactile letterpress CTA button
    ========================================================================== */
 
+.arcade-screen-document--contact[aria-hidden="true"] .retro-brochure-page {
+  filter: none;
+}
+
 .retro-brochure-page {
   position: relative;
   width: 100%;
@@ -974,8 +978,7 @@
     radial-gradient(circle at 73% 62%, rgba(35, 25, 18, 0.14) 0 0.48px, transparent 0.7px),
     radial-gradient(ellipse at center, transparent 52%, rgba(78, 46, 25, 0.2) 100%);
   background-size: 7px 7px, 11px 11px, 100% 100%;
-  mix-blend-mode: multiply;
-  opacity: 0.5;
+  opacity: 0.36;
 }
 
 .arcade-screen-document--profile .profile-poster-fold,

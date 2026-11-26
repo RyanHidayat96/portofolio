@@ -2,8 +2,7 @@ import { getPortfolio3dDprLimit } from './runtime-capabilities';
 import type { Portfolio3dQualityTier } from './types';
 
 export const portfolio3dRendererPerformance = {
-  min: 0.55,
-  debounce: 240
+  min: 0.5
 } as const;
 
 export const portfolio3dDefaultCamera = {

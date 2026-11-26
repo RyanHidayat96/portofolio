@@ -49,6 +49,7 @@ interface EmbeddedScreenLayerRuntime {
   readonly screenUp: THREE.Vector3;
   readonly screenRight: THREE.Vector3;
   readonly screenToCamera: THREE.Vector3;
+  readonly screenCenterNdc: THREE.Vector3;
   readonly topLeft: THREE.Vector3;
   readonly topRight: THREE.Vector3;
   readonly bottomLeft: THREE.Vector3;
@@ -116,6 +117,7 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
       screenUp: new THREE.Vector3(),
       screenRight: new THREE.Vector3(),
       screenToCamera: new THREE.Vector3(),
+      screenCenterNdc: new THREE.Vector3(),
       topLeft: new THREE.Vector3(),
       topRight: new THREE.Vector3(),
       bottomLeft: new THREE.Vector3(),
@@ -228,7 +230,11 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
       },
       setInteractive: (screen, isInteractive): void => {
         if (!runtime.screens.has(screen) || screen.isInteractive === isInteractive) return;
-        const scrollPositions = [screen.content, ...screen.content.querySelectorAll<HTMLElement>('*')]
+        const scrollCandidates = [
+          screen.content,
+          ...screen.content.querySelectorAll<HTMLElement>(scrollableContainerSelector)
+        ];
+        const scrollPositions = scrollCandidates
           .filter((element) => element.scrollTop !== 0 || element.scrollLeft !== 0)
           .map((element) => ({ element, top: element.scrollTop, left: element.scrollLeft }));
 
@@ -264,7 +270,9 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
           element.scrollTo({ top, left, behavior: 'instant' });
         });
 
-        triggerForceRepaint();
+        if (shouldRunCoarseTileRepaint()) {
+          triggerForceRepaint();
+        }
       },
       setRoomPreview: (screen, isAvailable): void => {
         if (!runtime.screens.has(screen)) return;
@@ -352,6 +360,28 @@ function configureOverlay(
   );
 }
 
+const scrollableContainerSelector = [
+  '.arcade-pipeline-scroll',
+  '.monitor-automation-scroll',
+  '.monitor-performance-scroll',
+  '.monitor-api-scroll',
+  '.monitor-terminal-scroll',
+  '.terminal-screen',
+  '.profile-artwork-content',
+  '.experience-artwork-content',
+  '.architecture-poster-content',
+  '.architecture-embedded-content',
+  '.contact-book-content'
+].join(', ');
+
+function shouldRunCoarseTileRepaint(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  );
+}
+
 function restoreScreenToLayer(
   runtime: EmbeddedScreenLayerRuntime,
   screen: EmbeddedScreenRegistration
@@ -368,15 +398,38 @@ function restoreScreenToLayer(
   }
   screen.isFlattenedForInteraction = false;
   screen.object.element.style.pointerEvents = 'none';
+
+  if (screen.hasRoomPreview) {
+    screen.object.visible = false;
+    screen.object.element.style.display = 'none';
+    screen.object.element.style.visibility = 'hidden';
+    return;
+  }
+
   screen.object.element.style.visibility = '';
   screen.object.visible = true;
   screen.object.element.style.display = '';
 }
 
 function hasVisibleCssScreens(runtime: EmbeddedScreenLayerRuntime): boolean {
-  return Boolean(runtime.activeScreen) ||
-    [...runtime.screens].some((screen) => screen.object.visible) ||
-    [...runtime.overlays].some((overlay) => overlay.object.visible);
+  if (runtime.activeScreen) return true;
+  for (const screen of runtime.screens) {
+    if (screen.object.visible || !screen.hasRoomPreview) return true;
+  }
+  for (const overlay of runtime.overlays) {
+    if (overlay.object.visible) return true;
+  }
+  return false;
+}
+
+function hasVisibleSceneObjects(runtime: EmbeddedScreenLayerRuntime): boolean {
+  for (const screen of runtime.screens) {
+    if (!screen.isFlattenedForInteraction && screen.object.visible) return true;
+  }
+  for (const overlay of runtime.overlays) {
+    if (overlay.object.visible) return true;
+  }
+  return false;
 }
 
 function syncLayerPointerEvents(runtime: EmbeddedScreenLayerRuntime): void {
@@ -399,13 +452,26 @@ function syncLayerPointerEvents(runtime: EmbeddedScreenLayerRuntime): void {
   }
 }
 
-function syncLiveRoomScreenOcclusion(runtime: EmbeddedScreenLayerRuntime): void {
+function syncLiveRoomScreenOcclusion(
+  runtime: EmbeddedScreenLayerRuntime,
+  camera: THREE.Camera
+): void {
   for (const screen of runtime.screens) {
     if (screen.isInteractive) continue;
 
     if (screen.hasRoomPreview) {
-      screen.object.element.style.visibility = 'hidden';
+      screen.object.visible = false;
+      if (screen.object.element.style.display !== 'none') {
+        screen.object.element.style.display = 'none';
+      }
+      if (screen.object.element.style.visibility !== 'hidden') {
+        screen.object.element.style.visibility = 'hidden';
+      }
       continue;
+    }
+
+    if (screen.object.element.style.display === 'none') {
+      screen.object.element.style.display = '';
     }
 
     const facing = runtime.screenToCamera
@@ -413,10 +479,22 @@ function syncLiveRoomScreenOcclusion(runtime: EmbeddedScreenLayerRuntime): void 
       .normalize()
       .dot(screen.screen.normal);
 
+    let inExpandedFrustum = true;
+    if (screen.screenId !== 'contact') {
+      runtime.screenCenterNdc.copy(screen.screen.position).project(camera);
+      inExpandedFrustum =
+        runtime.screenCenterNdc.z >= -1 &&
+        runtime.screenCenterNdc.z <= 1.05 &&
+        Math.abs(runtime.screenCenterNdc.x) <= 2.2 &&
+        Math.abs(runtime.screenCenterNdc.y) <= 2.2;
+    }
+
     // Paper contact screen lies flat on the table, so it becomes oblique far
     // earlier than an upright monitor. It must stay painted over its original
     // GLB paper material instead of exposing that dark backing.
-    const visibility = screen.screenId === 'contact' || facing >= 0.25 ? '' : 'hidden';
+    const isVisible = (screen.screenId === 'contact' || facing >= 0.25) && inExpandedFrustum;
+    screen.object.visible = isVisible;
+    const visibility = isVisible ? '' : 'hidden';
     if (screen.object.element.style.visibility !== visibility) {
       screen.object.element.style.visibility = visibility;
     }
@@ -436,8 +514,10 @@ function renderEmbeddedScreenLayer(
   camera.getWorldPosition(runtime.camera.position).multiplyScalar(cssWorldScale);
   camera.getWorldQuaternion(runtime.camera.quaternion);
   runtime.camera.updateMatrixWorld(true);
-  syncLiveRoomScreenOcclusion(runtime);
-  runtime.renderer.render(runtime.scene, runtime.camera);
+  syncLiveRoomScreenOcclusion(runtime, camera);
+  if (hasVisibleSceneObjects(runtime)) {
+    runtime.renderer.render(runtime.scene, runtime.camera);
+  }
 }
 
 function renderInteractiveScreen(

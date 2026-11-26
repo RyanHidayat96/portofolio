@@ -122,7 +122,6 @@ export function ArcadeScreenSurface({
   const captureRequestRef = useRef(0);
   const hasPreExitCaptureRef = useRef(false);
   const hasSessionMobileRoomPreviewRef = useRef(false);
-  const hasInitialDevicePreviewRequestRef = useRef(false);
   const isInteractiveRef = useRef(false);
   const sessionCaptureInFlightRef = useRef(false);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
@@ -260,36 +259,28 @@ export function ArcadeScreenSurface({
         runtimeRef.current?.object.element.setAttribute("data-mobile-room-preview", "initial-ready");
       },
       undefined,
-      () => runtimeRef.current?.object.element.setAttribute("data-mobile-room-preview", "initial-failed")
+      () => {
+        runtimeRef.current?.object.element.setAttribute("data-mobile-room-preview", "initial-failed");
+        if (!cancelled && !isInteractiveRef.current && !hasSessionMobileRoomPreviewRef.current) {
+          void enqueueMobileRoomPreviewCapture(async () => {
+            if (
+              cancelled ||
+              isInteractiveRef.current ||
+              sessionCaptureInFlightRef.current ||
+              hasSessionMobileRoomPreviewRef.current
+            ) {
+              return;
+            }
+            await captureMobileRoomPreview();
+          });
+        }
+      }
     );
 
     return () => {
       cancelled = true;
     };
-  }, [gl, screenId, usesMobileRoomPreview]);
-
-  useEffect(() => {
-    if (!usesMobileRoomPreview || isInteractive || hasInitialDevicePreviewRequestRef.current) return;
-
-    hasInitialDevicePreviewRequestRef.current = true;
-    let cancelled = false;
-
-    void enqueueMobileRoomPreviewCapture(async () => {
-      if (
-        cancelled ||
-        isInteractiveRef.current ||
-        sessionCaptureInFlightRef.current ||
-        hasSessionMobileRoomPreviewRef.current
-      ) {
-        return;
-      }
-      await captureMobileRoomPreview();
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [captureMobileRoomPreview, isInteractive, usesMobileRoomPreview]);
+  }, [captureMobileRoomPreview, gl, screenId, usesMobileRoomPreview]);
 
   useLayoutEffect(() => {
     if (!usesMobileRoomPreview || !isInteractive) return;
@@ -362,7 +353,6 @@ export function ArcadeScreenSurface({
     const previousPointerEvents = canvas.style.pointerEvents;
     const previousEventsEnabled = get().events.enabled;
     screenLayer.setInteractive(runtime, isInteractive);
-    screenLayer.render();
     if (isInteractive) {
       // Let native DOM inputs handle clicks and scrolling without scene raycasts.
       canvas.style.pointerEvents = "none";

@@ -39,10 +39,13 @@ export function CrtScreenSurface({
   useEffect(() => () => glassGeometry.dispose(), [glassGeometry]);
 
   const materialRef = useRef<THREE.MeshPhongMaterial | null>(null);
+  const lastCameraPositionRef = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
 
   useFrame(({ camera }) => {
     const mat = materialRef.current;
     if (!mat) return;
+    if (lastCameraPositionRef.current.distanceToSquared(camera.position) < 1e-6) return;
+    lastCameraPositionRef.current.copy(camera.position);
 
     // Physically accurate distance-based specular fade:
     // When far away in the room (> 2.6m), full reflective sheen is rendered.
@@ -145,7 +148,7 @@ export function CrtScreenSurface({
 }
 
 function createCrtGlassGeometry(width: number, height: number): THREE.PlaneGeometry {
-  const segments = 16;
+  const segments = 8;
   const geometry = new THREE.PlaneGeometry(width, height, segments, segments);
   const positions = geometry.getAttribute("position");
   const normals = geometry.getAttribute("normal");

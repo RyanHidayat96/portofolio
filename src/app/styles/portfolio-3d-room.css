@@ -67,6 +67,7 @@
   left: 0;
   overflow: hidden;
   backface-visibility: hidden;
+  contain: layout style paint;
   container-type: inline-size;
   background: #0b0703;
   color: #ffe4a3;

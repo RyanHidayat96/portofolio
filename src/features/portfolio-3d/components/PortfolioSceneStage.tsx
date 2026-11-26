@@ -1,7 +1,7 @@
 'use client';
 
 import { useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls as OrbitControlsImpl } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useReducedMotion } from '@/features/interaction/hooks/useReducedMotion';
@@ -59,6 +59,7 @@ const anchoredSceneAssets: readonly SceneAssetDefinition[] = [];
 const initiallyEnabledAnchoredAssetIds = [] as const satisfies readonly Portfolio3dAssetId[];
 const progressiveAssetOrder = [] as const satisfies readonly Portfolio3dAssetId[];
 const isSingleRoomPreview = anchoredSceneAssets.length === 0;
+const MemoizedArcadeScreenSurface = memo(ArcadeScreenSurface);
 
 const profileScreenCoverage = {
   horizontalCoverage: 0.87,
@@ -365,31 +366,31 @@ export function PortfolioSceneStage({
       <EmbeddedScreenLayer>
         <ScreenRepaintController />
         {arcadeScreen ? (
-          <ArcadeScreenSurface screen={arcadeScreen} screenId="pipeline" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={arcadeScreen} screenId="pipeline" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {automationScreen ? (
-          <ArcadeScreenSurface screen={automationScreen} screenId="automation" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={automationScreen} screenId="automation" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {performanceScreen ? (
-          <ArcadeScreenSurface screen={performanceScreen} screenId="performance" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={performanceScreen} screenId="performance" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {apiScreen ? (
-          <ArcadeScreenSurface screen={apiScreen} screenId="backend" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={apiScreen} screenId="backend" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {terminalScreen ? (
-          <ArcadeScreenSurface screen={terminalScreen} screenId="terminal" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={terminalScreen} screenId="terminal" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {architectureArtworkScreen ? (
-          <ArcadeScreenSurface screen={architectureArtworkScreen} screenId="profile" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={architectureArtworkScreen} screenId="profile" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {experienceArtworkScreen ? (
-          <ArcadeScreenSurface screen={experienceArtworkScreen} screenId="experience" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={experienceArtworkScreen} screenId="experience" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {profileArtworkScreen ? (
-          <ArcadeScreenSurface screen={profileArtworkScreen} screenId="architecture" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={profileArtworkScreen} screenId="architecture" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {contactBookScreen ? (
-          <ArcadeScreenSurface screen={contactBookScreen} screenId="contact" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
+          <MemoizedArcadeScreenSurface screen={contactBookScreen} screenId="contact" onScreenReady={onEmbeddedScreenReady} onScreenZoomChange={handleEmbeddedScreenZoomChange} onScreenPanChange={handleEmbeddedScreenPanChange} />
         ) : null}
         {arcadeMarquee ? <ArcadeMarqueeDisplay marquee={arcadeMarquee} /> : null}
       </EmbeddedScreenLayer>
@@ -409,6 +410,12 @@ function ScreenRepaintController(): null {
   const { state } = usePortfolio3dState();
 
   useEffect(() => {
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (!isCoarsePointer) return;
+
     if (state.navigationState === 'overview' || state.navigationState === 'section-open') {
       screenLayer.forceRepaint();
     }
@@ -435,7 +442,9 @@ const overviewOrbitZoomBounds = {
 } as const;
 
 function InteractiveOrbitControls(): null {
-  const { camera, gl, invalidate } = useThree();
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const { state } = usePortfolio3dState();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
 
@@ -490,12 +499,16 @@ function SceneInvalidationController({
   qualityTier: Portfolio3dQualityTier;
   runtimeNodesByAsset: Readonly<Partial<Record<Portfolio3dAssetId, AssetRuntimeNodeMap>>>;
 }>): null {
-  const { invalidate } = useThree();
+  const invalidate = useThree((state) => state.invalidate);
   const { state } = usePortfolio3dState();
+  const activeHotspotKey = isSingleRoomPreview
+    ? null
+    : `${state.focusedHotspotId ?? ''}:${state.hoveredHotspotId ?? ''}`;
 
   useEffect(() => {
     invalidate();
   }, [
+    activeHotspotKey,
     invalidate,
     qualityTier,
     runtimeNodesByAsset,
@@ -503,8 +516,6 @@ function SceneInvalidationController({
     state.ceilingLightAim,
     state.ceilingLightingLevel,
     state.deskTaskLightingLevel,
-    state.focusedHotspotId,
-    state.hoveredHotspotId,
     state.lightingMode,
     state.navigationState,
     state.roomLightingLevel
@@ -516,7 +527,10 @@ function SceneInvalidationController({
 function SceneShaderWarmup({ ready }: Readonly<{
   ready: boolean;
 }>): null {
-  const { camera, gl, invalidate, scene } = useThree();
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const scene = useThree((state) => state.scene);
   const warmedUpRef = useRef(false);
 
   useEffect(() => {
@@ -625,7 +639,9 @@ function CameraNavigationRig({
   embeddedScreenZoomById: EmbeddedScreenZoomById;
   embeddedScreenPanById: EmbeddedScreenPanById;
 }>): null {
-  const { camera, invalidate, size } = useThree();
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+  const size = useThree((state) => state.size);
   const { state, setNavigationState } = usePortfolio3dState();
   const prefersReducedMotion = useReducedMotion();
   const transitionRef = useRef<CameraTransitionState | null>(null);

@@ -156,4 +156,37 @@ describe('embedded screen render scheduling', () => {
     }
   );
 
+  it('hides mobile room-preview CSS3D screens and skips CSS3D rendering until focused', () => {
+    render(<Subject />);
+    act(() => layer.setRoomPreview(screen, true));
+
+    expect(screen.object.visible).toBe(false);
+    expect(screen.object.element.style.display).toBe('none');
+
+    harness.renderCss.mockClear();
+    act(() => {
+      harness.root.camera.position.x += 1;
+      harness.frame();
+    });
+    expect(harness.renderCss).not.toHaveBeenCalled();
+
+    act(() => layer.setInteractive(screen, true));
+    expect(screen.object.visible).toBe(true);
+    expect(screen.object.element.style.display).toBe('');
+    expect(screen.object.element.style.visibility).toBe('');
+    expect(screen.object.element.style.transform).toMatch(/^matrix\(/);
+  });
+
+  it('culls back-facing non-interactive desktop screens from CSS3D updates', () => {
+    render(<Subject />);
+    act(() => {
+      harness.root.camera.position.set(0, 0, -5);
+      harness.root.camera.lookAt(0, 0, 0);
+      harness.root.camera.updateMatrixWorld(true);
+      harness.frame();
+    });
+
+    expect(screen.object.visible).toBe(false);
+    expect(screen.object.element.style.visibility).toBe('hidden');
+  });
 });

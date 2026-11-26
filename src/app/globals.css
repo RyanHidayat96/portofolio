@@ -443,6 +443,10 @@ textarea:focus-visible,
   animation: crt-refresh-ripple 8s linear infinite;
 }
 
+.arcade-screen-document[aria-hidden="true"]::before {
+  animation-play-state: paused;
+}
+
 /* The pipeline remains a native DOM surface while focused, 100% fitting the 3D model screen */
 .arcade-screen-document--pipeline {
   overflow: hidden;
@@ -454,20 +458,13 @@ textarea:focus-visible,
 
 @keyframes crt-refresh-ripple {
   0%,
+  46%,
+  54%,
   100% {
-    filter: brightness(1);
-  }
-  47% {
-    filter: brightness(1.012);
+    opacity: var(--crt-vignette-opacity);
   }
   49% {
-    filter: brightness(1.038);
-  }
-  51% {
-    filter: brightness(1.012);
-  }
-  53% {
-    filter: brightness(1);
+    opacity: calc(var(--crt-vignette-opacity) * 0.86);
   }
 }
 

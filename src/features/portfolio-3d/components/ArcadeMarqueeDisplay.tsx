@@ -11,8 +11,8 @@ const marqueeCanvasWidth = 640;
 const marqueeCanvasHeight = 144;
 const marqueeDotPitch = 15;
 // One animation step equals one physical LED-dot column, keeping the running
-// sign crisp while avoiding an unnecessary full-room redraw every 50 ms.
-const marqueeFrameIntervalMs = 100;
+// sign crisp while avoiding an unnecessary full-room redraw during camera motion.
+const marqueeFrameIntervalMs = 125;
 const marqueeScrollPixelsPerSecond = marqueeDotPitch * 10;
 const marqueeGlyphWidth = 5;
 const marqueeGlyphHeight = 7;
@@ -99,11 +99,28 @@ export function ArcadeMarqueeDisplay({
     const runtime = runtimeRef.current;
     if (!runtime) return;
 
+    const lastCameraPos = new THREE.Vector3().copy(camera.position);
+    const lastCameraQuat = new THREE.Quaternion().copy(camera.quaternion);
+    let lastCameraMoveAt = 0;
+
     const paint = (): void => {
       if (document.hidden) return;
-      if (state.activeSectionId !== "overview") return;
+      if (state.activeSectionId !== "overview" || state.navigationState !== "overview") return;
+
+      const now = performance.now();
+      if (
+        lastCameraPos.distanceToSquared(camera.position) > 1e-6 ||
+        1 - Math.abs(lastCameraQuat.dot(camera.quaternion)) > 1e-6
+      ) {
+        lastCameraPos.copy(camera.position);
+        lastCameraQuat.copy(camera.quaternion);
+        lastCameraMoveAt = now;
+        return;
+      }
+
+      if (now - lastCameraMoveAt < 180) return;
       if (!isMarqueeVisible(camera, marquee, runtime.projection)) return;
-      drawMarquee(runtime, performance.now());
+      drawMarquee(runtime, now);
       invalidate();
     };
 
@@ -118,7 +135,7 @@ export function ArcadeMarqueeDisplay({
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [camera, invalidate, marquee, state.activeSectionId, texture]);
+  }, [camera, invalidate, marquee, state.activeSectionId, state.navigationState, texture]);
 
   if (!texture) return null;
 

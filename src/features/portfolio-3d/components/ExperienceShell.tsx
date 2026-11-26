@@ -1,8 +1,6 @@
 "use client";
 
-import { ArrowRight, Download } from "lucide-react";
 import { profile } from "@/data/profile";
-import { isPortfolioValueConfigured } from "@/lib/portfolio-values";
 import { withPortfolio3dBasePath } from "../asset-url";
 import type { WebGLSupportStatus } from "../hooks/useWebGLSupport";
 import type { Portfolio3dLoadingProgress } from "../types";
@@ -43,7 +41,6 @@ export function ExperienceShell({
           : ""
       }.`
     : "Preparing the progressive 3D runtime.";
-  const hasCv = isPortfolioValueConfigured(profile.contact.cv.href);
   const progressRatio =
     assetProgress && assetProgress.totalCriticalAssets > 0
       ? Math.min(100, Math.round((assetProgress.loadedCriticalAssets / assetProgress.totalCriticalAssets) * 100))
@@ -128,26 +125,6 @@ export function ExperienceShell({
                   </div>
                   <p className="mt-2 text-xs text-[var(--text-muted)]">{loadingDetail}</p>
                 </div>
-
-                <div className="portfolio-3d-splash-actions">
-                  <a
-                    className="button-base button-primary"
-                    href={withPortfolio3dBasePath("/overview")}
-                  >
-                    <span>Open Standard Portfolio</span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </a>
-                  {hasCv ? (
-                    <a
-                      className="button-base button-secondary"
-                      href={profile.contact.cv.href}
-                      download="cv.pdf"
-                    >
-                      <Download size={16} aria-hidden="true" />
-                      <span>Download CV</span>
-                    </a>
-                  ) : null}
-                </div>
               </div>
             </div>
           ) : hasCriticalAssetFailure ? (
@@ -183,7 +160,7 @@ export function ExperienceShell({
               <button
                 id="portfolio-3d-scene-title"
                 type="button"
-                className="button-base button-secondary bg-[var(--surface-glass)] normal-case backdrop-blur-md"
+                className="button-base button-secondary bg-[var(--surface-glass)] normal-case"
                 onClick={onRoomReset}
               >
                 Ryan Hidayat
@@ -192,7 +169,7 @@ export function ExperienceShell({
 
             <div className="portfolio-3d-top-actions pointer-events-auto flex flex-wrap justify-end gap-2">
               <a
-                className="button-base button-secondary bg-[var(--surface-glass)] backdrop-blur-md"
+                className="button-base button-secondary bg-[var(--surface-glass)]"
                 href={withPortfolio3dBasePath("/overview")}
               >
                 Standard portfolio
