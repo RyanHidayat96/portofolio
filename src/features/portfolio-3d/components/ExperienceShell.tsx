@@ -122,6 +122,14 @@ export function ExperienceShell({
           {isWaitingForRuntime ? (
             <div className="portfolio-3d-splash-backdrop absolute inset-0 z-30 grid place-items-center bg-[var(--surface-deep-92)] px-5 py-6 backdrop-blur-sm">
               <div className="portfolio-3d-splash-card">
+                <div className="portfolio-3d-splash-header" aria-hidden="true">
+                  <span className="portfolio-3d-console-title-group">
+                    <span className="portfolio-3d-status-led" />
+                    <span className="portfolio-3d-console-title">3D Studio // Boot</span>
+                  </span>
+                  <span className="portfolio-3d-brand-tag mono">SYS 00</span>
+                </div>
+
                 <p className="portfolio-3d-splash-eyebrow mono">{profile.headline}</p>
                 <h1 className="portfolio-3d-splash-title">{profile.name}</h1>
                 <p className="portfolio-3d-splash-tagline">{profile.tagline}</p>
@@ -134,10 +142,11 @@ export function ExperienceShell({
                   aria-atomic="true"
                 >
                   <div className="portfolio-3d-splash-status-row">
-                    <span className="mono text-xs uppercase tracking-[0.18em] text-[var(--accent)]">
+                    <span className="portfolio-3d-splash-status-label mono">
+                      <span className="portfolio-3d-splash-led" aria-hidden="true" />
                       {loadingLabel}
                     </span>
-                    <span className="mono text-xs text-[var(--text-secondary)]">
+                    <span className="portfolio-3d-splash-percent mono">
                       {progressRatio !== null ? `${progressRatio}%` : "..."}
                     </span>
                   </div>
@@ -151,7 +160,7 @@ export function ExperienceShell({
                       style={progressRatio !== null ? { width: `${Math.max(18, progressRatio)}%` } : undefined}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-[var(--text-muted)]">{loadingDetail}</p>
+                  <p className="portfolio-3d-splash-detail">{loadingDetail}</p>
                 </div>
               </div>
             </div>

@@ -647,9 +647,9 @@ def upgrade_materials_and_uvs(maps):
 
         mname = mat.name
         if mname == "PARQUET_STRUCTURAL_0":
-            set_bsdf_value(bsdf, ("Coat Weight",), 0.06)
-            set_bsdf_value(bsdf, ("Coat Roughness",), 0.34)
-            attach_normal_and_mr(mat, normal_img=maps["parquet_norm"], mr_img=maps["parquet_mr"], normal_scale=0.50, uv_scale=4.0)
+            # Preserve original warm wood parquet texture & dielectric finish.
+            set_bsdf_value(bsdf, ("Metallic",), 0.0)
+            set_bsdf_value(bsdf, ("Roughness",), 0.56)
         elif mname == "Walls_Balanced_Like_Left":
             for k in ("Emission Strength",):
                 if k in bsdf.inputs:
@@ -775,9 +775,10 @@ def subdivide_room_shells_and_bake_ao():
         try:
             bpy.ops.object.bake(type="AO", margin=4)
             px = np.array(ao_img.pixels[:], dtype=np.float32)
-            px[0::4] = np.clip(0.50 + 0.50 * px[0::4], 0.0, 1.0)
-            px[1::4] = np.clip(0.50 + 0.50 * px[1::4], 0.0, 1.0)
-            px[2::4] = np.clip(0.50 + 0.50 * px[2::4], 0.0, 1.0)
+            base_ao, scale_ao = (0.60, 0.40) if name == "expanded_floor_parquet" else (0.50, 0.50)
+            px[0::4] = np.clip(base_ao + scale_ao * px[0::4], 0.0, 1.0)
+            px[1::4] = np.clip(base_ao + scale_ao * px[1::4], 0.0, 1.0)
+            px[2::4] = np.clip(base_ao + scale_ao * px[2::4], 0.0, 1.0)
             ao_img.pixels.foreach_set(px)
             ao_img.pack()
         except Exception as exc:
