@@ -17,6 +17,8 @@ import type { ArcadeScreenPlacement, EmbeddedScreenId } from '../arcade-screen';
 
 // CSS3D pages use pixel coordinates while the GLB continues to use meters.
 const cssWorldScale = 1000;
+const mobileAmbientBackingScale = 0.25;
+const mobileViewportMaxWidth = 767;
 const screenLayerZIndex = '0';
 const screenOverlayLayerZIndex = '2';
 
@@ -28,7 +30,6 @@ export interface EmbeddedScreenRegistration {
   pixelWidth: number;
   pixelHeight: number;
   isInteractive: boolean;
-  hasRoomPreview?: boolean;
   isFlattenedForInteraction?: boolean;
   cssTransform?: string;
 }
@@ -70,7 +71,6 @@ interface EmbeddedScreenLayerController {
     pixelHeight: number
   ) => void;
   setInteractive: (screen: EmbeddedScreenRegistration, isInteractive: boolean) => void;
-  setRoomPreview: (screen: EmbeddedScreenRegistration, isAvailable: boolean) => void;
   registerOverlay: (overlay: EmbeddedScreenOverlayRegistration) => void;
   unregisterOverlay: (overlay: EmbeddedScreenOverlayRegistration) => void;
   configureOverlay: (
@@ -147,6 +147,10 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
     runtime.width = size.width;
     runtime.height = size.height;
     runtime.renderer.setSize(size.width, size.height);
+    const ambientScale = getAmbientBackingScale(runtime.width);
+    for (const screen of runtime.screens) {
+      applyScreenBackingScale(screen, screen.isInteractive ? 1 : ambientScale);
+    }
     renderEmbeddedScreenLayer(runtime, camera);
     invalidate();
   }, [camera, invalidate, runtime, size.height, size.width]);
@@ -211,7 +215,7 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
         if (runtime.screens.has(screen)) return;
         runtime.screens.add(screen);
         runtime.scene.add(screen.object);
-        configureScreen(screen, screen.screen, screen.pixelWidth, screen.pixelHeight);
+        configureScreen(runtime, screen, screen.screen, screen.pixelWidth, screen.pixelHeight);
         syncLayerPointerEvents(runtime);
         render();
       },
@@ -225,7 +229,7 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
       },
       configureScreen: (screen, placement, pixelWidth, pixelHeight): void => {
         if (!runtime.screens.has(screen)) return;
-        configureScreen(screen, placement, pixelWidth, pixelHeight);
+        configureScreen(runtime, screen, placement, pixelWidth, pixelHeight);
         render();
       },
       setInteractive: (screen, isInteractive): void => {
@@ -245,6 +249,7 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
 
           screen.isInteractive = true;
           runtime.activeScreen = screen;
+          applyScreenBackingScale(screen, 1);
           screen.object.visible = true;
           screen.object.element.style.display = '';
           screen.object.element.style.visibility = '';
@@ -273,11 +278,6 @@ export function EmbeddedScreenLayer({ children }: Readonly<{
         if (shouldRunCoarseTileRepaint()) {
           triggerForceRepaint();
         }
-      },
-      setRoomPreview: (screen, isAvailable): void => {
-        if (!runtime.screens.has(screen)) return;
-        screen.hasRoomPreview = isAvailable;
-        render();
       },
       registerOverlay: (overlay): void => {
         if (runtime.overlays.has(overlay)) return;
@@ -325,7 +325,44 @@ export function useEmbeddedScreenLayer(): EmbeddedScreenLayerController {
   return controller;
 }
 
+function getAmbientBackingScale(viewportWidth: number): number {
+  if ((viewportWidth > 0 && viewportWidth <= mobileViewportMaxWidth) || shouldRunCoarseTileRepaint()) {
+    return mobileAmbientBackingScale;
+  }
+
+  return 1;
+}
+
+function applyScreenBackingScale(
+  screen: EmbeddedScreenRegistration,
+  backingScale: number
+): void {
+  const scale = backingScale > 0 && backingScale < 1 ? backingScale : 1;
+  const scaledWidth = screen.pixelWidth * scale;
+  const scaledHeight = screen.pixelHeight * scale;
+  const element = screen.object.element;
+  element.style.width = `${scaledWidth}px`;
+  element.style.height = `${scaledHeight}px`;
+
+  if (scale < 1) {
+    screen.content.style.width = `${screen.pixelWidth}px`;
+    screen.content.style.height = `${screen.pixelHeight}px`;
+    screen.content.style.transform = `scale(${scale})`;
+    screen.content.style.transformOrigin = '0 0';
+  } else {
+    screen.content.style.width = '';
+    screen.content.style.height = '';
+    screen.content.style.transform = '';
+    screen.content.style.transformOrigin = '';
+  }
+
+  screen.object.position.copy(screen.screen.position).multiplyScalar(cssWorldScale);
+  screen.object.quaternion.copy(screen.screen.quaternion);
+  screen.object.scale.setScalar((screen.screen.width * cssWorldScale) / scaledWidth);
+}
+
 function configureScreen(
+  runtime: EmbeddedScreenLayerRuntime,
   screen: EmbeddedScreenRegistration,
   placement: ArcadeScreenPlacement,
   pixelWidth: number,
@@ -334,12 +371,7 @@ function configureScreen(
   screen.screen = placement;
   screen.pixelWidth = pixelWidth;
   screen.pixelHeight = pixelHeight;
-  const element = screen.object.element;
-  element.style.width = `${pixelWidth}px`;
-  element.style.height = `${pixelHeight}px`;
-  screen.object.position.copy(placement.position).multiplyScalar(cssWorldScale);
-  screen.object.quaternion.copy(placement.quaternion);
-  screen.object.scale.setScalar(placement.width * cssWorldScale / pixelWidth);
+  applyScreenBackingScale(screen, screen.isInteractive ? 1 : getAmbientBackingScale(runtime.width));
 }
 
 function configureOverlay(
@@ -397,29 +429,15 @@ function restoreScreenToLayer(
     if (screen.object.parent !== runtime.scene) runtime.scene.add(screen.object);
   }
   screen.isFlattenedForInteraction = false;
+  applyScreenBackingScale(screen, getAmbientBackingScale(runtime.width));
   screen.object.element.style.pointerEvents = 'none';
-
-  if (screen.hasRoomPreview) {
-    screen.object.visible = false;
-    screen.object.element.style.display = 'none';
-    screen.object.element.style.visibility = 'hidden';
-    return;
-  }
-
   screen.object.element.style.visibility = '';
   screen.object.visible = true;
   screen.object.element.style.display = '';
 }
 
 function hasVisibleCssScreens(runtime: EmbeddedScreenLayerRuntime): boolean {
-  if (runtime.activeScreen) return true;
-  for (const screen of runtime.screens) {
-    if (screen.object.visible || !screen.hasRoomPreview) return true;
-  }
-  for (const overlay of runtime.overlays) {
-    if (overlay.object.visible) return true;
-  }
-  return false;
+  return Boolean(runtime.activeScreen) || runtime.screens.size > 0 || runtime.overlays.size > 0;
 }
 
 function hasVisibleSceneObjects(runtime: EmbeddedScreenLayerRuntime): boolean {
@@ -458,17 +476,6 @@ function syncLiveRoomScreenOcclusion(
 ): void {
   for (const screen of runtime.screens) {
     if (screen.isInteractive) continue;
-
-    if (screen.hasRoomPreview) {
-      screen.object.visible = false;
-      if (screen.object.element.style.display !== 'none') {
-        screen.object.element.style.display = 'none';
-      }
-      if (screen.object.element.style.visibility !== 'hidden') {
-        screen.object.element.style.visibility = 'hidden';
-      }
-      continue;
-    }
 
     if (screen.object.element.style.display === 'none') {
       screen.object.element.style.display = '';

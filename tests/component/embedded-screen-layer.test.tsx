@@ -156,27 +156,6 @@ describe('embedded screen render scheduling', () => {
     }
   );
 
-  it('hides mobile room-preview CSS3D screens and skips CSS3D rendering until focused', () => {
-    render(<Subject />);
-    act(() => layer.setRoomPreview(screen, true));
-
-    expect(screen.object.visible).toBe(false);
-    expect(screen.object.element.style.display).toBe('none');
-
-    harness.renderCss.mockClear();
-    act(() => {
-      harness.root.camera.position.x += 1;
-      harness.frame();
-    });
-    expect(harness.renderCss).not.toHaveBeenCalled();
-
-    act(() => layer.setInteractive(screen, true));
-    expect(screen.object.visible).toBe(true);
-    expect(screen.object.element.style.display).toBe('');
-    expect(screen.object.element.style.visibility).toBe('');
-    expect(screen.object.element.style.transform).toMatch(/^matrix\(/);
-  });
-
   it('culls back-facing non-interactive desktop screens from CSS3D updates', () => {
     render(<Subject />);
     act(() => {
@@ -188,5 +167,23 @@ describe('embedded screen render scheduling', () => {
 
     expect(screen.object.visible).toBe(false);
     expect(screen.object.element.style.visibility).toBe('hidden');
+  });
+
+  it('uses compact room backing scale on mobile and restores native 1000px size when focused', () => {
+    render(<Subject />);
+
+    expect(screen.object.element.style.width).toBe('250px');
+    expect(screen.object.element.style.height).toBe('187.5px');
+    expect(screen.content.style.transform).toBe('scale(0.25)');
+    expect(screen.object.scale.x).toBeCloseTo(8, 5);
+
+    act(() => layer.setInteractive(screen, true));
+    expect(screen.object.element.style.width).toBe('1000px');
+    expect(screen.object.element.style.height).toBe('750px');
+    expect(screen.content.style.transform).toBe('');
+
+    act(() => layer.setInteractive(screen, false));
+    expect(screen.object.element.style.width).toBe('250px');
+    expect(screen.content.style.transform).toBe('scale(0.25)');
   });
 });

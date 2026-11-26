@@ -8,7 +8,6 @@ import { withPortfolio3dBasePath } from '../asset-url';
 import { useEmbeddedScreenScrollSession } from '../hooks/useEmbeddedScreenScrollSession';
 import { usePortfolio3dState } from '../state/Portfolio3dState';
 import type { Portfolio3dSectionId } from '../types';
-import { prepareMobileRoomPreview } from './ArcadeScreenSurface';
 
 const terminalNavigationTargets = {
   overview: 'overview',
@@ -73,11 +72,7 @@ export function TerminalMonitorScreen({ interactive }: Readonly<{ interactive: b
           terminalOutputTabIndex={interactive ? 0 : -1}
           onNavigate={(section) => {
             const target = terminalNavigationTargets[section] ?? 'overview';
-            if (target === 'terminal') {
-              setActiveSection(target);
-              return;
-            }
-            void prepareMobileRoomPreview('terminal').then(() => setActiveSection(target));
+            setActiveSection(target);
           }}
         />
       </div>
@@ -97,14 +92,10 @@ export function TerminalMonitorScreen({ interactive }: Readonly<{ interactive: b
 
 export function TerminalMonitorControls(): React.ReactElement {
   const { setActiveSection } = usePortfolio3dState();
-  const returnToRoom = async (): Promise<void> => {
-    await prepareMobileRoomPreview('terminal');
-    setActiveSection('overview');
-  };
 
   return (
     <nav className="arcade-focus-controls" aria-label="Terminal view controls">
-      <button type="button" className="button-base button-secondary" onClick={() => void returnToRoom()}>
+      <button type="button" className="button-base button-secondary" onClick={() => setActiveSection('overview')}>
         <ArrowLeft size={18} aria-hidden="true" />
         Back to Room
       </button>

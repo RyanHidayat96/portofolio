@@ -35,7 +35,6 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ArchitecturePosterScreen } from "./ArchitecturePosterScreen";
 import { RetroBrochureContact } from "./RetroBrochureProfile";
-import { prepareMobileRoomPreview } from "./ArcadeScreenSurface";
 import { withPortfolio3dBasePath } from "../asset-url";
 import type { EmbeddedScreenId } from "../arcade-screen";
 import type {
@@ -180,12 +179,9 @@ function PortfolioExperienceContent({
     activeEmbeddedScreenId && embeddedScreenElements[activeEmbeddedScreenId] && isSettledAtSection
   );
   const isScreenApproach = Boolean(activeEmbeddedScreenId && state.navigationState === "focusing");
-  const returnActiveScreenToRoom = useCallback(async (): Promise<void> => {
-    if (activeEmbeddedScreenId) {
-      await prepareMobileRoomPreview(activeEmbeddedScreenId);
-    }
+  const returnActiveScreenToRoom = useCallback((): void => {
     setActiveSection("overview");
-  }, [activeEmbeddedScreenId, setActiveSection]);
+  }, [setActiveSection]);
   const handleEmbeddedScreenReady = useCallback(
     (screenId: EmbeddedScreenId, element: HTMLElement | null): void => {
       setEmbeddedScreenElements((current) => {
@@ -457,11 +453,6 @@ function Portfolio3dRouteController(): null {
       }
 
       event.preventDefault();
-      const currentScreenId = getEmbeddedScreenId(state.activeSectionId);
-      if (currentScreenId) {
-        void prepareMobileRoomPreview(currentScreenId).then(() => setActiveSection("overview"));
-        return;
-      }
       setActiveSection("overview");
     };
 
@@ -684,14 +675,9 @@ function Portfolio3dNavigation(): React.ReactElement {
                 disabled={isLocked}
                 onFocus={() => setFocusedHotspot(hotspot?.id, "keyboard")}
                 onBlur={() => setFocusedHotspot(undefined)}
-                onClick={async () => {
+                onClick={() => {
                   if (isLocked) {
                     return;
-                  }
-
-                  const currentScreenId = getEmbeddedScreenId(state.activeSectionId);
-                  if (currentScreenId && contract.id !== currentScreenId) {
-                    await prepareMobileRoomPreview(currentScreenId);
                   }
 
                   if (hotspot) {

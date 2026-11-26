@@ -21,7 +21,6 @@ import { isPortfolioValueConfigured } from "@/lib/portfolio-values";
 import { withPortfolio3dBasePath } from "../asset-url";
 import { useEmbeddedScreenScrollSession } from "../hooks/useEmbeddedScreenScrollSession";
 import { usePortfolio3dState } from "../state/Portfolio3dState";
-import { prepareMobileRoomPreview } from "./ArcadeScreenSurface";
 
 const domainIcon = {
   build: Code2,
@@ -198,17 +197,13 @@ export function ProfileArtworkScreen({
 
 export function ProfileArtworkControls(): React.ReactElement {
   const { setActiveSection } = usePortfolio3dState();
-  const returnToRoom = async (): Promise<void> => {
-    await prepareMobileRoomPreview("profile");
-    setActiveSection("overview");
-  };
 
   return (
     <nav className="arcade-focus-controls" aria-label="Profile view controls">
       <button
         type="button"
         className="button-base button-secondary"
-        onClick={() => void returnToRoom()}
+        onClick={() => setActiveSection("overview")}
       >
         <ArrowLeft size={18} aria-hidden="true" />
         Back to Room
